@@ -11,6 +11,7 @@ Status: design draft for user approval; product implementation has not started.
 - 同一标签组保持一种样式。配置修改后，新窗口采用新样式；在已有组内新建标签则继承该组样式。Compact 与其他样式之间暂不合并窗口组，避免丢失布局或会话。
 - 独立构建测试应用，完成后将源码、测试和文档推送至 shuokay 的 GitHub；不在开发过程中覆盖正在使用的 Ghostty。
 - 24 pt 原生布局可行性须先验证。光标闪烁沿用原有设置，不作为此次 Compact 外观改造的默认变更。
+- 追加 macOS 链接交互：终端程序开启鼠标捕获时，⌘+左键点击链接也能直接打开；普通点击、拖动和滚轮仍交给程序。该改动独立提交和验证。
 
 以上新增配置、兼容范围和交付边界仍待完整设计确认。
 
@@ -26,6 +27,7 @@ Confirmed by the user:
 - Dark/Light changes both the window chrome and terminal content colors.
 - Preserve visible window controls and a functional tabbed terminal workflow.
 - Push the completed result to the **shuokay** GitHub account. The earlier spelling `shuoky` was corrected.
+- The user confirmed that Command+Shift+click opens links under mouse capture and requested Command+click instead. Add this behavior on macOS without globally disabling mouse reporting.
 
 The mockup is a visual reference, not evidence of native AppKit feasibility. Its 28/36 pt options are comparison values, not measured Ghostty defaults. User acceptance covers the visual behavior, not an implemented application.
 
@@ -120,6 +122,16 @@ macos-compact-tab-width = 175
 
 ## Verification and acceptance
 
+### Additional input behavior: Command-click under mouse capture
+
+- Ordinary Command+left-click on a recognized URL or OSC 8 hyperlink opens it even while tmux or another terminal application captures the mouse. Keep the existing Command+Shift bypass working.
+- Only intercept the link-opening gesture on macOS. Non-link clicks, normal selection, application mouse input, wheel scrolling, right-click and middle-click retain their existing semantics.
+- Track an intercepted press across motion and release, including dragging off the link or releasing Command before releasing the mouse. Do not send an orphan release or drag to the terminal application. Do not accidentally open a different link on release.
+- Refresh hover detection when Command changes, including when the pointer is stationary. Respect existing URL/OSC 8 enablement settings and platform link-opening behavior.
+- Upstream PR [ghostty-org/ghostty#14849](https://github.com/ghostty-org/ghostty/pull/14849) addresses this exact behavior. As checked on 2026-11-04 it is open and unmerged, with head `efff3c72b4f630c47b1cdc584b4b4b8e7f0e903b`. It changes `src/Surface.zig`; the pinned v1.4.0 source lacks the bypass.
+- Review and adapt that patch rather than assuming it is merged or fully validated. Preserve upstream authorship if reusing its code. Add regression checks for paired events, modifier changes, hover refresh, URL/OSC 8 handling, non-link clicks and Linux behavior.
+- Ship this as a separate source commit in the same custom Ghostty branch, with explicit test evidence. It must work with existing titlebar styles as well as Compact. Rebuild the Zig library before the macOS app.
+
 ### Configuration and layout tests
 
 - Parse valid/invalid values and defaults; check that existing titlebar styles retain their configuration behavior.
@@ -149,7 +161,7 @@ macos-compact-tab-width = 175
 
 ## Non-goals and unacceptable outcomes
 
-- No iTerm2 port, terminal-core fork, Linux UI redesign or AI integration.
+- No iTerm2 port, terminal-renderer rewrite, Linux UI redesign or AI integration. The scoped mouse-input change above is included.
 - No strict pixel-identical imitation of all iTerm2 decorations.
 - No silent tab shrink/stretch, persistent extra titlebar row, black background forced into Light mode, lost sessions on theme switch, or broken native tab lifecycle accepted as a visual compromise.
 
