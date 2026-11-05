@@ -247,3 +247,15 @@ struct ConfigTests {
         #expect(gotoToNextSplit == .init("]", modifiers: [.command]))
     }
 }
+
+struct CompactConfigTests {
+    @Test func compactDimensionsAndFallback() throws {
+        let config = try TemporaryConfig("macos-titlebar-style = compact\nmacos-compact-titlebar-height = 32\nmacos-compact-tab-width = 200\n")
+        #expect(config.macosTitlebarStyle == .compact)
+        #expect(config.macosCompactTitlebarHeight == 32)
+        #expect(config.macosCompactTabWidth == 200)
+        #expect(config.macosTitlebarStyle.resolved(osMajor: 15) == .compact)
+        #expect(config.macosTitlebarStyle.resolved(osMajor: 26) == .tabs)
+        #expect(Ghostty.Config.MacOSTitlebarStyle.native.resolved(osMajor: 26) == .native)
+    }
+}

@@ -361,6 +361,16 @@ extension Ghostty {
             return MacOSTitlebarStyle(rawValue: String(cString: ptr)) ?? defaultValue
         }
 
+        var macosCompactTitlebarHeight: CGFloat { CGFloat(compactInteger("macos-compact-titlebar-height", defaultValue: 24)) }
+        var macosCompactTabWidth: CGFloat { CGFloat(compactInteger("macos-compact-tab-width", defaultValue: 175)) }
+
+        private func compactInteger(_ key: String, defaultValue: UInt32) -> UInt32 {
+            guard let config else { return defaultValue }
+            var value: UInt32 = defaultValue
+            guard ghostty_config_get(config, &value, key, UInt(key.utf8.count)) else { return defaultValue }
+            return value
+        }
+
         var macosTitlebarProxyIcon: MacOSTitlebarProxyIcon {
             let defaultValue = MacOSTitlebarProxyIcon.visible
             guard let config = self.config else { return defaultValue }
@@ -914,7 +924,11 @@ extension Ghostty.Config {
 
     enum MacOSTitlebarStyle: String {
         static let `default` = MacOSTitlebarStyle.transparent
-        case native, transparent, tabs, hidden
+        case native, transparent, tabs, hidden, compact
+
+        func resolved(osMajor: Int) -> Self {
+            self == .compact && osMajor != 15 ? .tabs : self
+        }
     }
 
     enum DragHandle: String {
