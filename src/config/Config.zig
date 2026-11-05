@@ -3456,16 +3456,6 @@ keybind: Keybinds = .{},
 /// Changing this option at runtime only applies to new windows.
 @"macos-titlebar-style": MacTitlebarStyle = .transparent,
 
-/// Height in logical points of the macOS Compact titlebar (24–48).
-/// Invalid values are diagnosed and reset to 24. Reload updates existing
-/// Compact windows. Other titlebar styles ignore this option.
-@"macos-compact-titlebar-height": u32 = 24,
-
-/// Fixed width in logical points of each Compact tab (100–400).
-/// Tabs scroll rather than shrink. Invalid values reset to 175 with a
-/// diagnostic. Reload updates existing Compact windows.
-@"macos-compact-tab-width": u32 = 175,
-
 /// Whether the proxy icon in the macOS titlebar is visible. The proxy icon
 /// is the icon that represents the folder of the current working directory.
 /// You can see this very clearly in the macOS built-in Terminal.app
@@ -4779,15 +4769,6 @@ pub fn finalize(self: *Config) !void {
             // Mark that we use a conditional theme
             self._conditional_set.insert(.theme);
         }
-    }
-
-    if (self.@"macos-compact-titlebar-height" < 24 or self.@"macos-compact-titlebar-height" > 48) {
-        try self.addDiagnosticFmt("macos-compact-titlebar-height must be 24–48; using 24", .{});
-        self.@"macos-compact-titlebar-height" = 24;
-    }
-    if (self.@"macos-compact-tab-width" < 100 or self.@"macos-compact-tab-width" > 400) {
-        try self.addDiagnosticFmt("macos-compact-tab-width must be 100–400; using 175", .{});
-        self.@"macos-compact-tab-width" = 175;
     }
 
     // Used for a variety of defaults. See the function docs as well the
@@ -9283,7 +9264,6 @@ pub const MacWindowButtons = enum {
 
 /// See macos-titlebar-style
 pub const MacTitlebarStyle = enum {
-    compact,
     native,
     transparent,
     tabs,
@@ -11392,29 +11372,4 @@ test "compatibility: window new-window" {
             cfg.@"macos-dock-drop-behavior",
         );
     }
-}
-
-test "compact titlebar defaults and validation" {
-    const testing = std.testing;
-    const alloc = testing.allocator;
-    var cfg = try Config.default(alloc);
-    defer cfg.deinit();
-    try testing.expectEqual(@as(u32, 24), cfg.@"macos-compact-titlebar-height");
-    try testing.expectEqual(@as(u32, 175), cfg.@"macos-compact-tab-width");
-    var it: TestIterator = .{ .data = &.{
-        "--macos-titlebar-style=compact",
-        "--macos-compact-titlebar-height=48",
-        "--macos-compact-tab-width=400",
-    } };
-    try cfg.loadIter(alloc, &it);
-    try cfg.finalize();
-    try testing.expectEqual(MacTitlebarStyle.compact, cfg.@"macos-titlebar-style");
-    try testing.expectEqual(@as(u32, 48), cfg.@"macos-compact-titlebar-height");
-    try testing.expectEqual(@as(u32, 400), cfg.@"macos-compact-tab-width");
-    cfg.@"macos-compact-titlebar-height" = 23;
-    cfg.@"macos-compact-tab-width" = 401;
-    try cfg.finalize();
-    try testing.expectEqual(@as(u32, 24), cfg.@"macos-compact-titlebar-height");
-    try testing.expectEqual(@as(u32, 175), cfg.@"macos-compact-tab-width");
-    try testing.expectEqual(@as(usize, 2), cfg._diagnostics.items().len);
 }
