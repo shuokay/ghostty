@@ -1,6 +1,6 @@
 # Ghostty macOS Compact titlebar design
 
-Status: design draft for user approval; product implementation has not started.
+Status: approved by user; implementation in progress.
 
 ## 审阅摘要
 
@@ -13,7 +13,7 @@ Status: design draft for user approval; product implementation has not started.
 - 24 pt 原生布局可行性须先验证。光标闪烁沿用原有设置，不作为此次 Compact 外观改造的默认变更。
 - 追加 macOS 链接交互：终端程序开启鼠标捕获时，⌘+左键点击链接也能直接打开；普通点击、拖动和滚轮仍交给程序。该改动独立提交和验证。
 
-以上新增配置、兼容范围和交付边界仍待完整设计确认。
+以上完整设计已获用户批准。
 
 ## Intent and confirmed requirements
 
