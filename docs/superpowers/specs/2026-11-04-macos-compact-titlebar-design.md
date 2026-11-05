@@ -1,6 +1,6 @@
 # Ghostty macOS Compact titlebar design
 
-Status: approved by user; implementation in progress.
+Status: cancelled by user on 2026-11-05. Product changes reverted; unfinished implementation archived locally.
 
 ## 审阅摘要
 

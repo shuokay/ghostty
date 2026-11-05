@@ -1,5 +1,7 @@
 # Compact titlebar implementation plan
 
+Status: cancelled by user on 2026-11-05. Code changes reverted; local archive preserves work. No GitHub push occurred.
+
 > Use superpowers:executing-plans inline, with a fresh final review. User approved implementation and publication.
 
 **Goal:** Optional 24 pt custom titlebar, fixed 175 pt tabs, coordinated appearance and Command-click links under mouse capture.
