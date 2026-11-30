@@ -125,7 +125,8 @@ private final class CompactTabStrip: NSView {
 
     override func draw(_ dirtyRect: NSRect) {
         (terminalColor.blended(withFraction: 0.2, of: .windowBackgroundColor) ?? terminalColor).setFill()
-        dirtyRect.fill()
+        // AppKit can invalidate beyond this view when drawing a full-size content window.
+        bounds.intersection(dirtyRect).fill()
     }
 
     override func mouseDown(with event: NSEvent) { window?.performDrag(with: event) }
