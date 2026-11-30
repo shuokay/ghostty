@@ -60,7 +60,7 @@ final class CompactTerminalWindow: TerminalWindow {
         super.syncAppearance(surfaceConfig)
         let color = preferredBackgroundColor ?? derivedConfig.backgroundColor
         strip.appearance = NSAppearance(named: color.isLightColor ? .aqua : .darkAqua)
-        strip.terminalColor = color
+        strip.colors = color.isLightColor ? .light : .dark
     }
 
     override func close() {
@@ -70,13 +70,53 @@ final class CompactTerminalWindow: TerminalWindow {
     }
 }
 
+private struct CompactColors: Equatable {
+    let bar: NSColor
+    let surface: NSColor
+    let text: NSColor
+    let edge: NSColor
+
+    private init(_ bar: Int, _ surface: Int, _ text: Int, _ edge: Int) {
+        func rgb(_ value: Int) -> NSColor {
+            NSColor(srgbRed: CGFloat(value >> 16) / 255,
+                    green: CGFloat((value >> 8) & 255) / 255,
+                    blue: CGFloat(value & 255) / 255, alpha: 1)
+        }
+        self.bar = rgb(bar)
+        self.surface = rgb(surface)
+        self.text = rgb(text)
+        self.edge = rgb(edge)
+    }
+
+    static let dark = Self(0x22262c, 0x101318, 0xdae1e9, 0x43474e)
+    static let light = Self(0xe9ece8, 0xfafbf9, 0x232a2a, 0xccd1cb)
+}
+
 private final class CompactTabButton: NSButton {
     weak var sessionWindow: NSWindow?
+    var colors = CompactColors.dark
+
+    override func draw(_ dirtyRect: NSRect) {
+        NSGraphicsContext.saveGraphicsState()
+        defer { NSGraphicsContext.restoreGraphicsState() }
+        bounds.clip()
+        if state == .on {
+            colors.surface.setFill()
+            bounds.fill()
+        }
+        super.draw(dirtyRect)
+        colors.edge.setFill()
+        NSRect(x: bounds.maxX - 1, y: bounds.minY, width: 1, height: bounds.height).fill()
+    }
 }
 
 private final class CompactTabStrip: NSView {
-    var terminalColor = NSColor.textBackgroundColor {
-        didSet { needsDisplay = true; refreshTitles() }
+    var colors = CompactColors.dark {
+        didSet {
+            guard colors != oldValue else { return }
+            needsDisplay = true
+            refreshTitles()
+        }
     }
 
     private let label = NSTextField(labelWithString: "")
@@ -124,9 +164,12 @@ private final class CompactTabStrip: NSView {
     required init?(coder: NSCoder) { nil }
 
     override func draw(_ dirtyRect: NSRect) {
-        (terminalColor.blended(withFraction: 0.2, of: .windowBackgroundColor) ?? terminalColor).setFill()
+        colors.bar.setFill()
         // AppKit can invalidate beyond this view when drawing a full-size content window.
         bounds.intersection(dirtyRect).fill()
+        colors.edge.setFill()
+        NSRect(x: 0, y: isFlipped ? bounds.maxY - 1 : bounds.minY,
+               width: bounds.width, height: 1).intersection(dirtyRect).fill()
     }
 
     override func mouseDown(with event: NSEvent) { window?.performDrag(with: event) }
@@ -146,6 +189,7 @@ private final class CompactTabStrip: NSView {
                 button.sessionWindow = member
                 button.isBordered = false
                 button.setButtonType(.toggle)
+                (button.cell as? NSButtonCell)?.showsStateBy = []
                 button.lineBreakMode = .byTruncatingTail
                 button.target = self
                 button.action = #selector(activate(_:))
@@ -163,6 +207,8 @@ private final class CompactTabStrip: NSView {
     }
 
     func refreshTitles() {
+        label.textColor = colors.text
+        add.contentTintColor = colors.text
         label.stringValue = selected?.title ?? ""
         for button in buttons {
             let active = button.sessionWindow === selected
@@ -170,9 +216,11 @@ private final class CompactTabStrip: NSView {
             button.toolTip = button.title
             button.state = active ? .on : .off
             button.font = .systemFont(ofSize: 12, weight: active ? .semibold : .regular)
-            button.wantsLayer = true
-            button.layer?.backgroundColor = active ? terminalColor.cgColor : NSColor.clear.cgColor
-            button.contentTintColor = active ? .labelColor : .secondaryLabelColor
+            button.colors = colors
+            button.attributedTitle = NSAttributedString(string: button.title, attributes: [
+                .foregroundColor: colors.text, .font: button.font ?? NSFont.systemFont(ofSize: 12)
+            ])
+            button.needsDisplay = true
         }
     }
 
