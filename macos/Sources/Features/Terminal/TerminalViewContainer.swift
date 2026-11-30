@@ -4,6 +4,7 @@ import SwiftUI
 /// Use this container to achieve a glass effect at the window level.
 /// Modifying `NSThemeFrame` can sometimes be unpredictable.
 class TerminalViewContainer: NSView {
+    private lazy var topInset = terminalView.topAnchor.constraint(equalTo: topAnchor)
     private let terminalView: NSView
 
     /// Background color applied with glass effect
@@ -47,20 +48,31 @@ class TerminalViewContainer: NSView {
         // Fall back to initialContentSize in that case.
         if let initialContentSize,
            hostingSize.width < initialContentSize.width || hostingSize.height < initialContentSize.height {
-            return initialContentSize
+            return NSSize(width: initialContentSize.width, height: initialContentSize.height + topInset.constant)
         }
-        return hostingSize
+        return NSSize(width: hostingSize.width, height: hostingSize.height + topInset.constant)
     }
 
     private func setup() {
         addSubview(terminalView)
         terminalView.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
-            terminalView.topAnchor.constraint(equalTo: topAnchor),
+            topInset,
             terminalView.leadingAnchor.constraint(equalTo: leadingAnchor),
             terminalView.bottomAnchor.constraint(equalTo: bottomAnchor),
             terminalView.trailingAnchor.constraint(equalTo: trailingAnchor),
         ])
+    }
+
+    func installTitlebar(_ bar: NSView, height: CGFloat) {
+        topInset.constant = height
+        addSubview(bar)
+        bar.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            bar.topAnchor.constraint(equalTo: topAnchor), bar.leadingAnchor.constraint(equalTo: leadingAnchor),
+            bar.trailingAnchor.constraint(equalTo: trailingAnchor), bar.heightAnchor.constraint(equalToConstant: height)
+        ])
+        invalidateIntrinsicContentSize()
     }
 
     override func viewDidMoveToWindow() {
