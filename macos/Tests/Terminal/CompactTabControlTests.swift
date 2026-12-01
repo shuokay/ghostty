@@ -84,6 +84,18 @@ struct CompactTabControlTests {
         button.mouseDown(with: try mouse(.leftMouseDown, x: 10, count: 2))
         button.mouseUp(with: try mouse(.leftMouseUp, x: 10, count: 2))
         #expect(activations == [false, false])
+
+        let neighbour = CompactTabButton(frame: NSRect(x: 175, y: 0, width: 25, height: 24))
+        window.contentView?.addSubview(neighbour)
+        var neighbourActivations = 0
+        neighbour.onActivate = { _ in neighbourActivations += 1 }
+        // Deliver both events to the original button, as AppKit can do for a second click.
+        button.mouseDown(with: try mouse(.leftMouseDown, x: 180, count: 2))
+        button.mouseUp(with: try mouse(.leftMouseUp, x: 180, count: 2))
+        #expect(neighbourActivations == 1)
+        button.mouseDown(with: try mouse(.leftMouseDown, x: 174, count: 2))
+        button.mouseUp(with: try mouse(.leftMouseUp, x: 176, count: 2))
+        #expect(neighbourActivations == 1)
     }
 
     @Test func focusedKeyboardNavigationAndActivationUseKeyboardIntent() throws {

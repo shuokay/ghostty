@@ -295,7 +295,16 @@ final class CompactTabButton: NSButton {
     override func mouseUp(with event: NSEvent) {
         guard let down = pressEvent else { return }
         pressEvent = nil
-        guard isEnabled, bounds.contains(convert(event.locationInWindow, from: nil)) else { return }
+        guard isEnabled else { return }
+        // AppKit can deliver a multi-click sequence to its original button
+        // even when the second press and release both land on its neighbour.
+        if down.clickCount == 2, !bounds.contains(convert(down.locationInWindow, from: nil)) {
+            if let tab = tabAtMouseLocation(down), tab !== self, tab.isEnabled, tabAtMouseLocation(event) === tab {
+                tab.onActivate?(false)
+            }
+            return
+        }
+        guard bounds.contains(convert(event.locationInWindow, from: nil)) else { return }
         // A second click can cross a tab boundary. Only the visible member
         // owns a titlebar double-click; clicking another member selects it.
         if down.clickCount == 2, let window, sessionWindow === (window.tabGroup?.selectedWindow ?? window) {
@@ -303,6 +312,11 @@ final class CompactTabButton: NSButton {
         } else {
             onActivate?(false)
         }
+    }
+
+    private func tabAtMouseLocation(_ event: NSEvent) -> CompactTabButton? {
+        guard let content = window?.contentView, let frame = content.superview else { return nil }
+        return content.hitTest(frame.convert(event.locationInWindow, from: nil)) as? CompactTabButton
     }
 
     override func menu(for event: NSEvent) -> NSMenu? { onMenu?(event) ?? super.menu(for: event) }
