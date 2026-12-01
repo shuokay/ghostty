@@ -157,6 +157,18 @@ final class CompactTerminalWindow: TerminalWindow {
     }
 }
 
+// A Compact strip is inside full-size window content. Hand the completed
+// double-click to AppKit's window frame, which applies the user's titlebar
+// action (including native tiling, margins and restore geometry).
+extension NSWindow {
+    func performCompactTitlebarDoubleClick(down: NSEvent, up: NSEvent) {
+        guard let frameView = contentView?.superview,
+              down.window === self, up.window === self else { return }
+        frameView.mouseDown(with: down)
+        frameView.mouseUp(with: up)
+    }
+}
+
 /// A single window's centered title also accepts a context click and a drag to
 /// another Compact bar. The surrounding unoccupied strip still moves the window.
 private final class CompactCenteredTitle: NSTextField {
@@ -215,12 +227,13 @@ private final class CompactCenteredTitle: NSTextField {
             NSMenu.popUpContextMenu(menu, with: event, for: self)
             return
         }
-        if event.clickCount == 2 {
-            window?.performZoom(nil)
-            return
-        }
         while let next = window?.nextEvent(matching: [.leftMouseDragged, .leftMouseUp]) {
-            if next.type == .leftMouseUp { return }
+            if next.type == .leftMouseUp {
+                if event.clickCount == 2, textTarget.contains(convert(next.locationInWindow, from: nil)) {
+                    window?.performCompactTitlebarDoubleClick(down: event, up: next)
+                }
+                return
+            }
             let start = event.locationInWindow, current = next.locationInWindow
             if hypot(current.x - start.x, current.y - start.y) >= 4 {
                 beginDrag?(next)
@@ -334,7 +347,30 @@ final class CompactTabStrip: NSView {
         NSRect(x: 0, y: bounds.minY, width: bounds.width, height: pixel).intersection(damaged).fill()
     }
 
-    override func mouseDown(with event: NSEvent) { window?.performDrag(with: event) }
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        let hit = super.hitTest(point)
+        if hit === list || hit === scroll.contentView || hit === scroll { return self }
+        return hit
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        guard event.clickCount == 2, !event.modifierFlags.contains(.control) else {
+            window?.performDrag(with: event)
+            return
+        }
+        let start = event.locationInWindow
+        while let next = window?.nextEvent(matching: [.leftMouseDragged, .leftMouseUp]) {
+            if next.type == .leftMouseUp {
+                window?.performCompactTitlebarDoubleClick(down: event, up: next)
+                return
+            }
+            let point = next.locationInWindow
+            if hypot(point.x - start.x, point.y - start.y) >= 4 {
+                window?.performDrag(with: next)
+                return
+            }
+        }
+    }
 
     @objc private func newTab() { (window as? TerminalWindow)?.terminalController?.newTab(self) }
 
