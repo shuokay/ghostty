@@ -20,6 +20,8 @@ class TerminalController: BaseTerminalController, TabGroupCloseCoordinator.Contr
 
         let nib = switch config.macosTitlebarStyle {
         case .native: "Terminal"
+        case .compact:
+            if #available(macOS 26, *) { "TerminalTabsTitlebarTahoe" } else { "TerminalCompact" }
         case .hidden: "TerminalHiddenTitlebar"
         case .transparent: "TerminalTransparentTitlebar"
         case .tabs:
@@ -1027,10 +1029,12 @@ class TerminalController: BaseTerminalController, TabGroupCloseCoordinator.Contr
         let tabIndex: Int?
         weak var tabGroup: NSWindowTabGroup?
         let tabColor: TerminalTabColor
+        let titleOverride: String?
     }
 
     convenience init(_ ghostty: Ghostty.App, with undoState: UndoState) {
         self.init(ghostty, withSurfaceTree: undoState.surfaceTree)
+        titleOverride = undoState.titleOverride
 
         // Show the window and restore its frame
         showWindow(nil)
@@ -1082,7 +1086,8 @@ class TerminalController: BaseTerminalController, TabGroupCloseCoordinator.Contr
             focusedSurface: focusedSurface?.id,
             tabIndex: window.tabGroup?.windows.firstIndex(of: window),
             tabGroup: window.tabGroup,
-            tabColor: (window as? TerminalWindow)?.tabColor ?? .none)
+            tabColor: (window as? TerminalWindow)?.tabColor ?? .none,
+            titleOverride: titleOverride)
     }
 
     // MARK: - NSWindowController
@@ -1124,6 +1129,9 @@ class TerminalController: BaseTerminalController, TabGroupCloseCoordinator.Contr
         container.initialContentSize = focusedSurface?.initialSize
 
         window.contentView = container
+        if let compact = window as? CompactTerminalWindow {
+            compact.install(in: container)
+        }
 
         // If we have a default size, we want to apply it.
         if let defaultSize {
