@@ -72,24 +72,24 @@ final class CompactTerminalWindow: TerminalWindow {
 
 private struct CompactColors: Equatable {
     let bar: NSColor
-    let surface: NSColor
+    let selectedTab: NSColor
     let text: NSColor
     let edge: NSColor
 
-    private init(_ bar: Int, _ surface: Int, _ text: Int, _ edge: Int) {
+    private init(_ bar: Int, _ selectedTab: Int, _ text: Int, _ edge: Int) {
         func rgb(_ value: Int) -> NSColor {
             NSColor(srgbRed: CGFloat(value >> 16) / 255,
                     green: CGFloat((value >> 8) & 255) / 255,
                     blue: CGFloat(value & 255) / 255, alpha: 1)
         }
         self.bar = rgb(bar)
-        self.surface = rgb(surface)
+        self.selectedTab = rgb(selectedTab)
         self.text = rgb(text)
         self.edge = rgb(edge)
     }
 
-    static let dark = Self(0x22262c, 0x101318, 0xdae1e9, 0x43474e)
-    static let light = Self(0xe9ece8, 0xfafbf9, 0x232a2a, 0xccd1cb)
+    static let dark = Self(0x22262c, 0x2d3137, 0xdae1e9, 0x43474e)
+    static let light = Self(0xe9ece8, 0xdfe2de, 0x232a2a, 0xccd1cb)
 }
 
 private final class CompactTabButton: NSButton {
@@ -101,7 +101,7 @@ private final class CompactTabButton: NSButton {
         defer { NSGraphicsContext.restoreGraphicsState() }
         bounds.clip()
         if state == .on {
-            colors.surface.setFill()
+            colors.selectedTab.setFill()
             bounds.fill()
         }
         super.draw(dirtyRect)
