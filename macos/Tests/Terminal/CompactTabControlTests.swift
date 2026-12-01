@@ -49,9 +49,10 @@ struct CompactTabControlTests {
         let button = CompactTabButton(frame: NSRect(x: 0, y: 0, width: 175, height: 24))
         window.contentView?.addSubview(button)
         button.configure(title: "zsh", font: nil, selected: true, colors: CompactColors(background: .black), mark: nil)
-        func mouse(_ type: NSEvent.EventType, x: CGFloat, flags: NSEvent.ModifierFlags = []) throws -> NSEvent {
+        func mouse(_ type: NSEvent.EventType, x: CGFloat,
+                   flags: NSEvent.ModifierFlags = [], count: Int = 1) throws -> NSEvent {
             try #require(NSEvent.mouseEvent(with: type, location: NSPoint(x: x, y: 12), modifierFlags: flags,
-                timestamp: 0, windowNumber: window.windowNumber, context: nil, eventNumber: 1, clickCount: 1, pressure: 1))
+                timestamp: 0, windowNumber: window.windowNumber, context: nil, eventNumber: 1, clickCount: count, pressure: 1))
         }
         var activations: [Bool] = []
         var drags: [NSEvent] = []
@@ -78,6 +79,11 @@ struct CompactTabControlTests {
         button.rightMouseDown(with: try mouse(.rightMouseDown, x: 10))
         #expect(menus == 2)
         #expect(activations == [false])
+        let other = NSWindow()
+        button.sessionWindow = other
+        button.mouseDown(with: try mouse(.leftMouseDown, x: 10, count: 2))
+        button.mouseUp(with: try mouse(.leftMouseUp, x: 10, count: 2))
+        #expect(activations == [false, false])
     }
 
     @Test func focusedKeyboardNavigationAndActivationUseKeyboardIntent() throws {

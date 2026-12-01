@@ -296,8 +296,10 @@ final class CompactTabButton: NSButton {
         guard let down = pressEvent else { return }
         pressEvent = nil
         guard isEnabled, bounds.contains(convert(event.locationInWindow, from: nil)) else { return }
-        if down.clickCount == 2 {
-            window?.performCompactTitlebarDoubleClick(down: down, up: event)
+        // A second click can cross a tab boundary. Only the visible member
+        // owns a titlebar double-click; clicking another member selects it.
+        if down.clickCount == 2, let window, sessionWindow === (window.tabGroup?.selectedWindow ?? window) {
+            window.performCompactTitlebarDoubleClick(down: down, up: event)
         } else {
             onActivate?(false)
         }
