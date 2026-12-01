@@ -147,7 +147,7 @@ final class CompactTabButton: NSButton {
     private var presentation: Presentation?
     private var hoverTracking: NSTrackingArea?
     private var hovered = false
-    private var pressOrigin: NSPoint?
+    private var pressEvent: NSEvent?
     private var measuredWidth: CGFloat = -1
     private var displayed = ""
     private var textWidth: CGFloat = 0
@@ -277,25 +277,30 @@ final class CompactTabButton: NSButton {
     override func mouseDown(with event: NSEvent) {
         guard isEnabled else { return }
         if event.modifierFlags.contains(.control) {
-            pressOrigin = nil
+            pressEvent = nil
             rightMouseDown(with: event)
         } else {
-            pressOrigin = event.locationInWindow
+            pressEvent = event
         }
     }
 
     override func mouseDragged(with event: NSEvent) {
-        guard let start = pressOrigin else { return }
+        guard let start = pressEvent?.locationInWindow else { return }
         let point = event.locationInWindow
         guard hypot(point.x - start.x, point.y - start.y) >= 4 else { return }
-        pressOrigin = nil // The strip owns the remaining drag, including cancellation.
+        pressEvent = nil // The strip owns the remaining drag, including cancellation.
         onDrag?(event)
     }
 
     override func mouseUp(with event: NSEvent) {
-        guard pressOrigin != nil else { return }
-        pressOrigin = nil
-        if isEnabled && bounds.contains(convert(event.locationInWindow, from: nil)) { onActivate?(false) }
+        guard let down = pressEvent else { return }
+        pressEvent = nil
+        guard isEnabled, bounds.contains(convert(event.locationInWindow, from: nil)) else { return }
+        if down.clickCount == 2 {
+            window?.performCompactTitlebarDoubleClick(down: down, up: event)
+        } else {
+            onActivate?(false)
+        }
     }
 
     override func menu(for event: NSEvent) -> NSMenu? { onMenu?(event) ?? super.menu(for: event) }
