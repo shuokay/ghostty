@@ -92,7 +92,7 @@ extension NSWindow {
 
     /// Returns tab button views in visual order from left to right.
     func tabButtonsInVisualOrder() -> [NSView] {
-        guard let tabBarView else { return [] }
+        guard let tabBarView, !tabBarView.isHiddenOrHasHiddenAncestor else { return [] }
         return tabBarView
             .descendants(withClassName: "NSTabButton")
             .sorted { $0.frame.minX < $1.frame.minX }

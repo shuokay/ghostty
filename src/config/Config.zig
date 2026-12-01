@@ -3453,6 +3453,9 @@ keybind: Keybinds = .{},
 /// but its one I think is the most aesthetically pleasing and works in
 /// most cases.
 ///
+/// The `compact` style on macOS 13–15 uses a 24 pt titlebar with a centered
+/// single-window title and horizontally scrolling 175 pt tabs in a tab group.
+/// On macOS 26 and later it uses the system titlebar tabs.
 /// Changing this option at runtime only applies to new windows.
 @"macos-titlebar-style": MacTitlebarStyle = .transparent,
 
@@ -9265,6 +9268,7 @@ pub const MacWindowButtons = enum {
 /// See macos-titlebar-style
 pub const MacTitlebarStyle = enum {
     native,
+    compact,
     transparent,
     tabs,
     hidden,
