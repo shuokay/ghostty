@@ -6,6 +6,8 @@
 	<true/>
 	<key>NSDockTilePlugIn</key>
 	<string>DockTilePlugin.plugin</string>
+	<key>CFBundleGetInfoString</key>
+	<string>$(GHOSTTY_DISPLAY_VERSION)</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>
