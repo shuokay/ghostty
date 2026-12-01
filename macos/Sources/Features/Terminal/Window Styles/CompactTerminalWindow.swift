@@ -60,7 +60,7 @@ final class CompactTerminalWindow: TerminalWindow {
         super.syncAppearance(surfaceConfig)
         let color = preferredBackgroundColor ?? derivedConfig.backgroundColor
         strip.appearance = NSAppearance(named: color.isLightColor ? .aqua : .darkAqua)
-        strip.colors = color.isLightColor ? .light : .dark
+        strip.colors = CompactColors(background: color)
     }
 
     override func close() {
@@ -76,25 +76,25 @@ private struct CompactColors: Equatable {
     let text: NSColor
     let edge: NSColor
 
-    private init(_ bar: Int, _ selectedTab: Int, _ text: Int, _ edge: Int) {
-        func rgb(_ value: Int) -> NSColor {
-            NSColor(srgbRed: CGFloat(value >> 16) / 255,
-                    green: CGFloat((value >> 8) & 255) / 255,
-                    blue: CGFloat(value & 255) / 255, alpha: 1)
-        }
-        self.bar = rgb(bar)
-        self.selectedTab = rgb(selectedTab)
-        self.text = rgb(text)
-        self.edge = rgb(edge)
+    init(background: NSColor) {
+        bar = background
+        let light = background.isLightColor
+        let rgb = background.usingColorSpace(.sRGB) ?? (light ? NSColor.white : NSColor.black).usingColorSpace(.sRGB)!
+        let offset: CGFloat = light ? -10.0 / 255 : 11.0 / 255
+        func shifted(_ channel: CGFloat) -> CGFloat { min(1, max(0, channel + offset)) }
+        selectedTab = NSColor(srgbRed: shifted(rgb.redComponent), green: shifted(rgb.greenComponent),
+                              blue: shifted(rgb.blueComponent), alpha: rgb.alphaComponent)
+        text = light ? NSColor(srgbRed: 35/255, green: 42/255, blue: 42/255, alpha: 1)
+                     : NSColor(srgbRed: 218/255, green: 225/255, blue: 233/255, alpha: 1)
+        edge = light ? NSColor(srgbRed: 204/255, green: 209/255, blue: 203/255, alpha: 1)
+                     : NSColor(srgbRed: 67/255, green: 71/255, blue: 78/255, alpha: 1)
     }
 
-    static let dark = Self(0x22262c, 0x2d3137, 0xdae1e9, 0x43474e)
-    static let light = Self(0xe9ece8, 0xdfe2de, 0x232a2a, 0xccd1cb)
 }
 
 private final class CompactTabButton: NSButton {
     weak var sessionWindow: NSWindow?
-    var colors = CompactColors.dark
+    var colors = CompactColors(background: .black)
 
     override func draw(_ dirtyRect: NSRect) {
         NSGraphicsContext.saveGraphicsState()
@@ -111,7 +111,7 @@ private final class CompactTabButton: NSButton {
 }
 
 private final class CompactTabStrip: NSView {
-    var colors = CompactColors.dark {
+    var colors = CompactColors(background: .black) {
         didSet {
             guard colors != oldValue else { return }
             needsDisplay = true
