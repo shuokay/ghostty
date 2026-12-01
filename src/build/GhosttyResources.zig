@@ -12,6 +12,13 @@ pub fn init(b: *std.Build, cfg: *const Config, deps: *const SharedDeps) !Ghostty
     var steps: std.ArrayList(*std.Build.Step) = .empty;
     errdefer steps.deinit(b.allocator);
 
+    // Give Xcode the exact same version compiled into the native CLI.
+    if (cfg.target.result.os.tag == .macos and cfg.app_runtime == .none) {
+        const version = b.addWriteFiles().add("compact-version.txt", b.fmt("{f}\n", .{cfg.version}));
+        const install_version = b.addInstallFile(version, "share/ghostty/compact-version.txt");
+        try steps.append(b.allocator, &install_version.step);
+    }
+
     // This is the exe used to generate some build data.
     const build_data_exe = b.addExecutable(.{
         .name = "ghostty-build-data",

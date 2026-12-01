@@ -11,6 +11,8 @@ struct AboutView: View {
     private var commit: String? { Bundle.main.infoDictionary?["GhosttyCommit"] as? String }
     private var version: String? { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String }
 
+    private var displayVersion: String? { Bundle.main.infoDictionary?["CFBundleGetInfoString"] as? String }
+
     private enum VersionConfig {
         case stable(version: String)
         case tip(commit: String?)
@@ -93,7 +95,7 @@ struct AboutView: View {
                 VStack(spacing: 2) {
                     switch versionConfig {
                     case .stable(let version):
-                        PropertyRow(label: "Version", text: version, url: versionConfig.url)
+                        PropertyRow(label: "Version", text: displayVersion ?? version, url: versionConfig.url)
                     case .tip:
                         PropertyRow(label: "Version", text: "Tip Release")
                     case .other(let v):

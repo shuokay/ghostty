@@ -313,6 +313,23 @@ pub fn init(b: *std.Build, appVersion: []const u8, libVersion: []const u8) !Conf
 
             else => return err,
         };
+        // Compact uses the official release and the exact checkout as SemVer build metadata.
+        if (target.result.os.tag == .macos and config.app_runtime == .none) {
+            var release = app_version;
+            if (app_version.pre != null) {
+                var exit_code: u8 = 0;
+                const tag = b.runAllowFail(&.{
+                    "git",        "-C",      b.root.subPathOrDot(), "describe",  "--tags",
+                    "--abbrev=0", "--match", "v[0-9]*",             "--exclude", "*-*",
+                }, &exit_code, .ignore) catch "";
+                if (std.mem.startsWith(u8, tag, "v")) {
+                    release = std.SemanticVersion.parse(std.mem.trim(u8, tag[1..], &std.ascii.whitespace)) catch app_version;
+                }
+            }
+            release.build = vsn.short_hash[0..@min(7, vsn.short_hash.len)];
+            break :version release;
+        }
+
         if (vsn.tag) |tag| {
             // Tip releases behave just like any other pre-release so we skip.
             if (!std.mem.eql(u8, tag, "tip")) {
