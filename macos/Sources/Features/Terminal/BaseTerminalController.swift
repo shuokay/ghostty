@@ -1260,8 +1260,13 @@ class BaseTerminalController: NSWindowController,
         // want to move focus to our focused terminal surface. This works around
         // various weirdness with moving surfaces around.
         if let window, window.firstResponder == window, let focusedSurface {
-            DispatchQueue.main.async {
-                Ghostty.moveFocus(to: focusedSurface)
+            DispatchQueue.main.async { [weak window, weak focusedSurface] in
+                guard let window, let focusedSurface, window.firstResponder === window else { return }
+                if focusedSurface.window === window {
+                    window.makeFirstResponder(focusedSurface)
+                } else {
+                    Ghostty.moveFocus(to: focusedSurface)
+                }
             }
         }
 
