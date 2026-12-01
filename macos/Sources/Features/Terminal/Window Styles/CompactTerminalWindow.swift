@@ -366,7 +366,7 @@ final class CompactTabStrip: NSView {
             }
             let point = next.locationInWindow
             if hypot(point.x - start.x, point.y - start.y) >= 4 {
-                window?.performDrag(with: next)
+                window?.performDrag(with: event)
                 return
             }
         }

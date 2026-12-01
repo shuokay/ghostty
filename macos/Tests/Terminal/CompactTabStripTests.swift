@@ -113,6 +113,26 @@ struct CompactTabStripTests {
         #expect(window.firstResponder === terminal)
     }
 
+    @Test func unusedScrollViewportBelongsToTitlebarButControlsRemainClickable() throws {
+        let strip = CompactTabStrip()
+        let host = NSView(frame: NSRect(x: 0, y: 0, width: 720, height: 24))
+        strip.frame = host.bounds
+        host.addSubview(strip)
+        let windows = [NSWindow(), NSWindow()]
+        strip.setWindows(windows, selected: windows[0])
+        strip.layoutSubtreeIfNeeded()
+
+        let scroll = try #require(descendants(of: strip, type: NSScrollView.self).first)
+        let empty = NSPoint(x: scroll.frame.maxX - 4, y: scroll.frame.midY)
+        #expect(host.hitTest(empty) === strip)
+        let tab = try #require(descendants(of: strip, type: CompactTabButton.self).first)
+        let add = try #require(strip.subviews.compactMap { $0 as? NSButton }.first)
+        for control in [tab as NSButton, add] {
+            let center = NSPoint(x: control.bounds.midX, y: control.bounds.midY)
+            #expect(host.hitTest(control.convert(center, to: host)) === control)
+        }
+    }
+
     private func descendants<T: NSView>(of view: NSView?, type: T.Type) -> [T] {
         guard let view else { return [] }
         return ([view as? T].compactMap { $0 }) + view.subviews.flatMap { descendants(of: $0, type: type) }
